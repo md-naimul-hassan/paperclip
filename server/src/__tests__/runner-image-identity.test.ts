@@ -312,7 +312,7 @@ describe("Runner image stages", () => {
       "COPY --link --from=runner-artifacts-build /out-transport/ /",
     ]);
     // `docker build .` builds the last stage.
-    expect(names.at(-1)).toBe("cloud");
+    expect(names.at(-1)).toBe("self-hosted");
     const application = stages.filter((stage) => !stage.name.startsWith("runner-artifacts"));
     for (const stage of application) {
       expect(stage.from, stage.name).not.toMatch(/^runner-artifacts/);

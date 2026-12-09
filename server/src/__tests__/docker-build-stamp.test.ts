@@ -163,7 +163,7 @@ describe("Application image Runner", () => {
   it("compiles the Runner only in the runner-artifacts stages", () => {
     const names = [...dockerfile.matchAll(/^FROM \S+ AS (\S+)$/gm)].map((match) => match[1]);
     const application = names.filter((name) => !name.startsWith("runner-artifacts"));
-    expect(application).toEqual(["base", "tailscale-client", "runner-lockfile", "deps", "build", "runner-provider-pack", "production", "cloud-plugins", "cloud-server-deps", "cloud"]);
+    expect(application).toEqual(["base", "tailscale-client", "runner-lockfile", "deps", "build", "runner-provider-pack", "production", "cloud-plugins", "cloud-server-deps", "cloud", "self-hosted"]);
     for (const name of application) {
       expect(stageBody(dockerfile, name), name).not.toMatch(/\b(?:cargo|rustup|rustc|gcc)\b/);
     }
@@ -212,6 +212,16 @@ describe("Standard image remote provider pack", () => {
     expect(production).toContain("PAPERCLIP_RUNNER_REMOTE_PROVIDER_PACK_PATH=/opt/paperclip-runner/provider-pack");
     expect(workflow).toMatch(/^\s*target: production$/m);
     expect(dockerfile).not.toContain("provision-grok.mjs");
+  });
+
+  it("builds the standard production image when no target is named", () => {
+    const froms = [...dockerfile.matchAll(/^FROM (\S+) AS (\S+)$/gm)];
+    const last = froms.at(-1);
+    expect(last?.[1], "the final stage must be the production image").toBe("production");
+    const instructions = stageBody(dockerfile, last![2])
+      .split("\n")
+      .filter((line) => line.trim() !== "" && !line.trimStart().startsWith("#"));
+    expect(instructions, "the final stage must add nothing to production").toEqual([last![0]]);
   });
 
   it("lets explicit cloud preview builds inherit the same pack and configuration", () => {

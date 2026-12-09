@@ -1,5 +1,5 @@
-import { closeSync, constants, fstatSync, lstatSync, openSync, readFileSync, realpathSync } from "node:fs";
-import { isAbsolute, join, resolve } from "node:path";
+import { closeSync, constants, existsSync, fstatSync, lstatSync, openSync, readFileSync, realpathSync } from "node:fs";
+import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export function resolveInstalledProviderAuthority(moduleUrl: string): { root: string; manifest: string } | undefined {
@@ -47,5 +47,24 @@ export function resolveInstalledProviderAuthority(moduleUrl: string): { root: st
   } finally {
     closeSync(fd);
   }
-  return { root, manifest };
+  return { root: sourceWorkspaceRoot(root) ?? root, manifest };
+}
+
+function sourceWorkspaceRoot(serverRoot: string): string | undefined {
+  if (basename(serverRoot) !== "server" || existsSync(join(serverRoot, "node_modules/.pnpm"))) return undefined;
+  const workspaceRoot = dirname(serverRoot);
+  if (!existsSync(join(workspaceRoot, "node_modules/.pnpm"))
+    || !existsSync(join(workspaceRoot, "pnpm-workspace.yaml"))
+    || realpathSync(workspaceRoot) !== workspaceRoot) {
+    return undefined;
+  }
+  let workspace: unknown;
+  try {
+    workspace = JSON.parse(readFileSync(join(workspaceRoot, "package.json"), "utf8"));
+  } catch {
+    return undefined;
+  }
+  if (!workspace || typeof workspace !== "object" || Array.isArray(workspace)) return undefined;
+  const { name, private: isPrivate } = workspace as { name?: unknown; private?: unknown };
+  return name === "paperclip" && isPrivate === true ? workspaceRoot : undefined;
 }

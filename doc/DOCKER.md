@@ -12,6 +12,10 @@ docker build -t paperclip-local .
 
 The Dockerfile installs common agent tools (`git`, `gh`, `curl`, `wget`, `ripgrep`, `python3`) and the Claude, Codex, and OpenCode CLIs.
 
+A build without `--target` (including the Compose files below) produces the
+standard `production` image through the Dockerfile's final `self-hosted` stage.
+The `cloud` variant is built only when you ask for it with `--target cloud`.
+
 Build arguments:
 
 | Arg | Default | Purpose |

@@ -19,7 +19,39 @@ async function fixture(name = "@paperclipai/server") {
   return { root, module, manifest };
 }
 
+async function workspaceFixture(workspace: Record<string, unknown> = { name: "paperclip", private: true }) {
+  const workspaceRoot = await realpath(await mkdtemp(join(tmpdir(), "installed-acpx-workspace-")));
+  roots.push(workspaceRoot);
+  await writeFile(join(workspaceRoot, "package.json"), JSON.stringify(workspace));
+  await writeFile(join(workspaceRoot, "pnpm-workspace.yaml"), "packages:\n  - server\n");
+  await mkdir(join(workspaceRoot, "node_modules/.pnpm"), { recursive: true });
+  const root = join(workspaceRoot, "server");
+  const directory = join(root, "dist/vendor/paperclip-runner/drivers/acpx");
+  await mkdir(directory, { recursive: true });
+  const module = join(directory, "installation-integrity.js");
+  await writeFile(module, "export {};\n");
+  const manifest = join(root, "package.json");
+  await writeFile(manifest, JSON.stringify({ name: "@paperclipai/server" }));
+  return { workspaceRoot, root, module, manifest };
+}
+
 describe("installed provider authority", () => {
+  it("adopts the pnpm workspace root for a source or Docker server build", async () => {
+    const f = await workspaceFixture();
+    expect(resolveInstalledProviderAuthority(pathToFileURL(f.module).href)).toEqual({ root: f.workspaceRoot, manifest: f.manifest });
+  });
+
+  it("keeps a self-rooted server whose own pnpm store holds its providers", async () => {
+    const f = await workspaceFixture();
+    await mkdir(join(f.root, "node_modules/.pnpm"), { recursive: true });
+    expect(resolveInstalledProviderAuthority(pathToFileURL(f.module).href)).toEqual({ root: f.root, manifest: f.manifest });
+  });
+
+  it("keeps the server root inside a workspace that is not Paperclip's", async () => {
+    const f = await workspaceFixture({ name: "unrelated", private: true });
+    expect(resolveInstalledProviderAuthority(pathToFileURL(f.module).href)).toEqual({ root: f.root, manifest: f.manifest });
+  });
+
   it("derives the owning server only from the normal installed verifier layout", async () => {
     const f = await fixture();
     expect(resolveInstalledProviderAuthority(pathToFileURL(f.module).href)).toEqual({ root: f.root, manifest: f.manifest });
