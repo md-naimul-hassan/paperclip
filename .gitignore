@@ -12,7 +12,6 @@ ui/storybook-static/
 ui/storybook/generated/
 ui/storybook/.storybook/preview.tsx
 maps/generated/
-.env
 *.tsbuildinfo
 drizzle/meta/
 .vite/
@@ -53,7 +52,6 @@ diagnostics/
 
 # Editor / tool temp files
 *.tmp
-.vscode/
 .claude/settings.local.json
 .paperclip-local/
 .paperclip-runtime/
@@ -86,7 +84,6 @@ tests/storybook-visual/playwright-report/
 .claude/worktrees/
 .herenow
 .vercel/
-.env.local
 test-results/
 
 # Retained local lifecycle behavior measurements
@@ -107,3 +104,4 @@ test-results/
 # Content-addressed CI task results
 .turbo/
 scripts/scale-ramp/results/
+config.bat
